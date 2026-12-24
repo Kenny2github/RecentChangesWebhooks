@@ -3,14 +3,14 @@ use MediaWiki\Hook\RecentChange_saveHook;
 
 class RecentChangesWebhooksHooks implements RecentChange_saveHook {
 	private JobQueueGroup $jobQueueGroup;
-	
+
 	function __construct(JobQueueGroup $jobQueueGroup) {
 		$this->jobQueueGroup = $jobQueueGroup;
 	}
 
 	public static function invokeWebhooks(string $jsonEncodedChange) {
 		global $wgRCWHookUrls;
-		
+
 		foreach ($wgRCWHookUrls as $url) {
 			$ch = curl_init();
 			curl_setopt_array($ch, [
@@ -22,16 +22,15 @@ class RecentChangesWebhooksHooks implements RecentChange_saveHook {
 				],
 				CURLOPT_TIMEOUT => 1,
 				CURLOPT_RETURNTRANSFER => false,
+				CURLOPT_FORBID_REUSE => true,
 			]);
-			
 			curl_exec($ch);
-			curl_close($ch);
 		}
 	}
 
 	public function onRecentChange_save( $recentChange ) {
 		global $wgRCWHookType;
-				
+
 		switch ($wgRCWHookType) {
 			case 'job':
 				$this->jobQueueGroup->push(RecentChangesWebhooksJob::of($recentChange)); break;
